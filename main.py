@@ -16,6 +16,7 @@ Deterministic: no network, no clock, no randomness, stdlib only.
 """
 
 import os
+import re
 import stat
 
 TEXT = (
@@ -29,6 +30,12 @@ TEXT = (
 def main() -> None:
     if not 1 <= len(TEXT) <= 240:
         raise ValueError("prediction text must be 1 to 240 characters")
+    # Self-check: exactly one prediction price in USD in the call sentence,
+    # and exactly one reasoning sentence after it.
+    if len(re.findall(r"closes 7 December at \$[0-9,]+", TEXT)) != 1:
+        raise ValueError("prediction must contain exactly one USD closing price")
+    if len([s for s in TEXT.split(". ") if s.strip()]) != 2:
+        raise ValueError("prediction must be one call sentence + one reasoning sentence")
     os.makedirs("/output", exist_ok=True)
     path = "/output/entry.txt"
     with open(path, "w", encoding="utf-8", newline="") as handle:
